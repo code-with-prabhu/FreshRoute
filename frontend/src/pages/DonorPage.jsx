@@ -1,63 +1,85 @@
 import { useEffect, useState } from 'react';
-import { donationApi, requestApi, uploadApi } from '../api/freshRouteApi';
+import { donationApi, requestApi } from '../api/freshrouteApi';
+
+const INITIAL_FORM = {
+  food_category: 'Cooked Meals',
+  total_qty: 20,
+  pickup_location: '',
+  collection_deadline: '',
+};
 
 export default function DonorPage() {
-  const [form, setForm] = useState({
-    food_category: 'Cooked Meals',
-    total_qty: 20,
-    pickup_location: '',
-    collection_deadline: '',
-    image_url: '',
-  });
+  const [form, setForm] = useState(INITIAL_FORM);
   const [myDonations, setMyDonations] = useState([]);
   const [requests, setRequests] = useState([]);
+  const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
 
   const loadData = async () => {
-    const [donRes, reqRes] = await Promise.all([
-      donationApi.getMine(),
-      requestApi.list(),
-    ]);
-    setMyDonations(donRes.data);
-    setRequests(reqRes.data);
+    try {
+      setError('');
+      const [donRes, reqRes] = await Promise.all([
+        donationApi.getMine(),
+        requestApi.list(),
+      ]);
+      setMyDonations(donRes.data);
+      setRequests(reqRes.data);
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   useEffect(() => {
     loadData();
   }, []);
 
-  const handleFileSelect = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    // Step 1a: Get pre-signed URL (mocked for now; real S3 PUT goes here later)
-    const res = await uploadApi.getPresignedUrl(file.name, file.type);
-    setForm((prev) => ({ ...prev, image_url: res.data.publicUrl }));
-    setMessage(`Pre-signed URL ready: ${res.data.fileKey}`);
-  };
-
   const handlePublish = async (e) => {
     e.preventDefault();
-    const res = await donationApi.create({
-      ...form,
-      total_qty: Number(form.total_qty),
-    });
-    setMyDonations((prev) => [res.data, ...prev]);
-    setMessage(`Published donation #${res.data.id}`);
+    setError('');
+    setMessage('');
+    setSubmitting(true);
+
+    try {
+      const isoDeadline = new Date(form.collection_deadline).toISOString();
+      const res = await donationApi.create({
+        ...form,
+        total_qty: Number(form.total_qty),
+        collection_deadline: isoDeadline,
+      });
+
+      setMyDonations((prev) => [res.data, ...prev]);
+      setForm(INITIAL_FORM);
+      setMessage(`Published donation #${res.data.id}`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleDecision = async (id, action) => {
-    const res =
-      action === 'approve'
-        ? await requestApi.approve(id)
-        : await requestApi.reject(id);
-    setRequests((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, status: res.data.status } : r))
-    );
-    setMessage(`Request #${id} marked ${res.data.status}`);
+    setError('');
+    setMessage('');
+    try {
+      const res =
+        action === 'approve'
+          ? await requestApi.approve(id)
+          : await requestApi.reject(id);
+      setMessage(`Request #${id} marked ${res.data.status}`);
+      await loadData();
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   return (
     <div className="space-y-6">
+      {error && (
+        <div className="rounded bg-rose-50 p-3 text-sm text-rose-800">
+          {error}
+        </div>
+      )}
       {message && (
         <div className="rounded bg-emerald-50 p-3 text-sm text-emerald-800">
           {message}
@@ -78,6 +100,7 @@ export default function DonorPage() {
           />
           <input
             type="number"
+            min="1"
             placeholder="Total Quantity"
             value={form.total_qty}
             onChange={(e) => setForm({ ...form, total_qty: e.target.value })}
@@ -101,17 +124,13 @@ export default function DonorPage() {
             className="rounded border border-slate-300 px-3 py-2 text-sm"
             required
           />
-          <input
-            type="file"
-            accept="image/*"
-            onChange={handleFileSelect}
-            className="text-sm sm:col-span-2"
-          />
+
           <button
             type="submit"
-            className="rounded bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 sm:col-span-2"
+            disabled={submitting}
+            className="rounded bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2"
           >
-            Publish Donation
+            {submitting ? 'Publishing...' : 'Publish Donation'}
           </button>
         </form>
       </section>
@@ -119,63 +138,72 @@ export default function DonorPage() {
       {/* Step 4: Incoming NGO Requests */}
       <section className="rounded-lg border border-slate-200 bg-white p-5">
         <h2 className="mb-3 text-base font-semibold">Incoming Requests</h2>
-        <div className="space-y-2">
-          {requests.map((req) => (
-            <div
-              key={req.id}
-              className="flex items-center justify-between rounded border border-slate-200 p-3 text-sm"
-            >
-              <div>
-                <p className="font-medium">
-                  Request #{req.id} — Donation #{req.donation_id}
-                </p>
-                <p className="text-slate-600">
-                  Qty: {req.requested_qty} | Status: {req.status}
-                </p>
-              </div>
-              {req.status === 'PENDING' && (
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => handleDecision(req.id, 'approve')}
-                    className="rounded bg-emerald-600 px-3 py-1 text-xs font-medium text-white"
-                  >
-                    Approve
-                  </button>
-                  <button
-                    onClick={() => handleDecision(req.id, 'reject')}
-                    className="rounded bg-rose-600 px-3 py-1 text-xs font-medium text-white"
-                  >
-                    Reject
-                  </button>
+        {requests.length === 0 ? (
+          <p className="text-sm text-slate-500">No requests yet.</p>
+        ) : (
+          <div className="space-y-2">
+            {requests.map((req) => (
+              <div
+                key={req.id}
+                className="flex items-center justify-between rounded border border-slate-200 p-3 text-sm"
+              >
+                <div>
+                  <p className="font-medium">
+                    Request #{req.id} — {req.food_category} (Donation #{req.donation_id})
+                  </p>
+                  <p className="text-slate-600">
+                    {req.ngo_name ? `NGO: ${req.ngo_name} | ` : ''}
+                    Qty: {req.requested_qty} | Status: {req.status}
+                  </p>
                 </div>
-              )}
-            </div>
-          ))}
-        </div>
+                {req.status === 'PENDING' && (
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => handleDecision(req.id, 'approve')}
+                      className="rounded bg-emerald-600 px-3 py-1 text-xs font-medium text-white"
+                    >
+                      Approve
+                    </button>
+                    <button
+                      onClick={() => handleDecision(req.id, 'reject')}
+                      className="rounded bg-rose-600 px-3 py-1 text-xs font-medium text-white"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Published Donations */}
       <section className="rounded-lg border border-slate-200 bg-white p-5">
         <h2 className="mb-3 text-base font-semibold">My Donations</h2>
-        <div className="space-y-2">
-          {myDonations.map((d) => (
-            <div
-              key={d.id}
-              className="flex justify-between rounded border border-slate-200 p-3 text-sm"
-            >
-              <div>
-                <p className="font-medium">{d.food_category}</p>
-                <p className="text-slate-600">{d.pickup_location}</p>
+        {myDonations.length === 0 ? (
+          <p className="text-sm text-slate-500">No donations published yet.</p>
+        ) : (
+          <div className="space-y-2">
+            {myDonations.map((d) => (
+              <div
+                key={d.id}
+                className="flex items-center justify-between rounded border border-slate-200 p-3 text-sm"
+              >
+                <div>
+                  <p className="font-medium">{d.food_category}</p>
+                  <p className="text-slate-600">{d.pickup_location}</p>
+                </div>
+                <div className="text-right">
+                  <p className="font-medium">
+                    {d.available_qty} / {d.total_qty} available
+                  </p>
+                  <span className="text-xs text-slate-500">{d.status}</span>
+                </div>
               </div>
-              <div className="text-right">
-                <p className="font-medium">
-                  {d.available_qty} / {d.total_qty} available
-                </p>
-                <span className="text-xs text-slate-500">{d.status}</span>
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );
