@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import apiRoutes from "./routes/index.js";
+import { errorHandler } from "./middlewares/error.middleware.js";
 
 const app = express();
 
@@ -25,5 +26,5 @@ app.use((err, req, res) => {
     console.error(err);
     res.status(err.statusCode || 500).json({ success: false, message: "Internal Server Error" || err.message });
 });
-
+app.use(errorHandler);
 export default app;

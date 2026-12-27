@@ -27,13 +27,6 @@ export const authApi = {
   getMe: () => request('/auth/me'),
 };
 
-export const uploadApi = {
-  getPresignedUrl: (fileName, fileType) =>
-    request('/uploads/presigned-url', {
-      method: 'POST',
-      body: JSON.stringify({ fileName, fileType }),
-    }),
-};
 
 export const donationApi = {
   create: (payload) =>
