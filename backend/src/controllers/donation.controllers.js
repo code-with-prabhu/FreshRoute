@@ -1,4 +1,4 @@
-import * as dontaionService from "../services/donation.service.js";
+import * as donationService from "../services/donation.service.js";
 
 export const createDonation = async (req, res, next) => {
   try {

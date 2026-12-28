@@ -4,7 +4,7 @@ import { authApi } from '../api/freshrouteApi';
 
 const ROLE_ROUTES = {
   DONOR: '/donor',
-  NGO: '/ngo',
+  NGO: '/listings',
   VOLUNTEER: '/volunteer',
 };
 
