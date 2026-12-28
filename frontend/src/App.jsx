@@ -7,7 +7,7 @@ import DonorPage from './pages/DonorPage';
 import NgoPage from './pages/NgoPage';
 import VolunteerPage from './pages/VolunteerPage';
 import NotificationsPage from './pages/NotificationsPage';
-
+import ListingsPage from './pages/ListingsPage';
 export default function App() {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -78,6 +78,7 @@ export default function App() {
           <Route path="/ngo" element={<NgoPage />} />
           <Route path="/volunteer" element={<VolunteerPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/listings" element={<ListingsPage />} />
         </Routes>
       </main>
     </BrowserRouter>

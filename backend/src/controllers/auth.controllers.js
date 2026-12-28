@@ -1,5 +1,5 @@
-import { registerUser } from "../services/auth.services.js";
-export const login = async (req, res) => {
+import { registerUser, loginUser } from "../services/auth.services.js";
+export const login = async (req, res, next) => {
   try {
     const data = await loginUser(req.body);
     res.status(200).json({ success: true, data });
@@ -8,7 +8,7 @@ export const login = async (req, res) => {
   }
 };
 
-export const register = async (req, res) => {
+export const register = async (req, res, next) => {
   // registration logic
   try {
     const data = await registerUser(req.body);
@@ -18,7 +18,7 @@ export const register = async (req, res) => {
   }
 };
 
-export const getMe = async (req, res) => {
+export const getMe = async (req, res, next) => {
   // get user info logic
   res.status(200).json({
     success: true,

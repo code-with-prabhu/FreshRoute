@@ -1,33 +1,32 @@
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from "react-router-dom";
 
 const ROLE_LINKS = {
-  DONOR: { to: '/donor', label: 'Donor' },
-  NGO: { to: '/ngo', label: 'NGO' },
-  VOLUNTEER: { to: '/volunteer', label: 'Volunteer' },
+  DONOR: { to: "/donor", label: "Donor" },
+  NGO: { to: "/ngo", label: "NGO" },
+  VOLUNTEER: { to: "/volunteer", label: "Volunteer" },
 };
 
 const ROLE_BADGE_STYLES = {
-  DONOR: 'bg-emerald-100 text-emerald-800',
-  NGO: 'bg-blue-100 text-blue-800',
-  VOLUNTEER: 'bg-indigo-100 text-indigo-800',
+  DONOR: "bg-emerald-100 text-emerald-800",
+  NGO: "bg-blue-100 text-blue-800",
+  VOLUNTEER: "bg-indigo-100 text-indigo-800",
 };
 
 function navClass({ isActive }) {
   return `rounded-md px-3 py-1.5 text-sm font-medium ${
-    isActive
-      ? 'bg-emerald-600 text-white'
-      : 'text-slate-600 hover:bg-slate-100'
+    isActive ? "bg-emerald-600 text-white" : "text-slate-600 hover:bg-slate-100"
   }`;
 }
 
 export default function Navbar({ user, authLoading, onLogout }) {
   const navigate = useNavigate();
   const roleLink = user ? ROLE_LINKS[user.role] : null;
-  const homePath = roleLink ? roleLink.to : '/';
+  const homePath =
+    user?.role === "NGO" ? "/listings" : roleLink ? roleLink.to : "/";
 
   const handleLogoutClick = () => {
     onLogout();
-    navigate('/', { replace: true });
+    navigate("/", { replace: true });
   };
 
   return (
@@ -46,6 +45,12 @@ export default function Navbar({ user, authLoading, onLogout }) {
                     {roleLink.label}
                   </NavLink>
                 )}
+                {user.role === "NGO" && (
+                  <NavLink to="/listings" className={navClass}>
+                    Listings
+                  </NavLink>
+                )}
+
                 <NavLink to="/notifications" className={navClass}>
                   Notifications
                 </NavLink>
@@ -70,12 +75,13 @@ export default function Navbar({ user, authLoading, onLogout }) {
                 <span className="font-medium text-slate-800">{user.name}</span>
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                    ROLE_BADGE_STYLES[user.role] || 'bg-slate-100 text-slate-700'
+                    ROLE_BADGE_STYLES[user.role] ||
+                    "bg-slate-100 text-slate-700"
                   }`}
                 >
                   {user.role}
                 </span>
-                {user.role === 'NGO' && !user.is_verified && (
+                {user.role === "NGO" && !user.is_verified && (
                   <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
                     Pending
                   </span>
