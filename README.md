@@ -24,9 +24,8 @@ Every day, significant quantities of edible surplus food from restaurants, cater
 
 FreshRoute runs inside a custom `/16` VPC (`10.0.0.0/16`) spanning **2 Availability Zones** (`ap-south-1a` & `ap-south-1b`) with strict **Security Group chaining**—zero public exposure on EC2 or RDS.
 
-```
+
 ![FreshRoute 3-Tier AWS Cloud Architecture](./docs/Arch.png)
-```
 
 ### Network & Security Group Blueprint
 
